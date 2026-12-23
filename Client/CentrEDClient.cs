@@ -396,15 +396,29 @@ public sealed class CentrEDClient : ILogging
 
     public bool CanUndo => UndoStack.Count > 0;
     
-    public void Undo()
+    public void Undo() => Undo(1);
+
+    public void Undo(int count)
     {
-        if (UndoStack.Count > 0)
+        // Land changes are applied only when the server sends them back, so until then
+        // the state to redo is the one we have just sent, not the one in the landscape
+        var sentLand = new Dictionary<(ushort, ushort), DrawMapPacket>();
+        for (; count > 0 && UndoStack.Count > 0; count--)
         {
             var undoList = UndoStack.Pop();
             var redoList = new List<Packet>(undoList.Length);
             foreach (var packet in undoList.Reverse())
             {
-                redoList.Add(GetUndoPacket(packet)!); //If we can UnDo, we can always ReDo
+                if (packet is DrawMapPacket dmp)
+                {
+                    var hasSent = sentLand.TryGetValue((dmp.X, dmp.Y), out var sent);
+                    redoList.Add(hasSent ? sent! : GetUndoPacket(packet)!);
+                    sentLand[(dmp.X, dmp.Y)] = dmp;
+                }
+                else
+                {
+                    redoList.Add(GetUndoPacket(packet)!); //If we can UnDo, we can always ReDo
+                }
                 Send(packet);
             }
             RedoStack.Push(redoList.ToArray());
