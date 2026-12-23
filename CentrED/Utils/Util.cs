@@ -8,4 +8,15 @@ public static class Util
             return null;
         return collection.ElementAt(Random.Shared.Next(collection.Count));
     }
+
+    // Order in which lists of names are shown in the UI
+    public static IOrderedEnumerable<T> OrderByName<T>(this IEnumerable<T> items, Func<T, string> name)
+    {
+        return items.OrderBy(name, StringComparer.CurrentCultureIgnoreCase);
+    }
+
+    public static IOrderedEnumerable<string> OrderByName(this IEnumerable<string> names)
+    {
+        return names.OrderByName(name => name);
+    }
 }

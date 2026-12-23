@@ -1,4 +1,5 @@
 ﻿using CentrED.Map;
+using CentrED.Utils;
 using Hexa.NET.ImGui;
 using static CentrED.CentrED;
 using static CentrED.LangEntry;
@@ -340,7 +341,7 @@ public class HuesWindow : Window
 
     private void UpdateHueSetNames()
     {
-        _hueSetNames = _HueSets.Value.Keys.Prepend("").ToArray();
+        _hueSetNames = _HueSets.Value.Keys.OrderByName().Prepend("").ToArray();
         _hueSetIndex = Math.Clamp(_hueSetIndex, 0, _HueSets.Value.Count);
     }
 

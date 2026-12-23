@@ -1,6 +1,7 @@
 ﻿using System.Numerics;
 using CentrED.Client;
 using CentrED.Network;
+using CentrED.Utils;
 using Hexa.NET.ImGui;
 using static CentrED.CentrED;
 using static CentrED.LangEntry;
@@ -63,9 +64,9 @@ public class ServerAdminWindow : Window
         {
             if (ImGui.BeginChild("UserList", new(150, 0), Borders | ResizeX))
             {
-                for (var i = 0; i < App.Client.Admin.Users.Count; i++)
+                // The selection keeps the index in the server's list
+                foreach (var (i, user) in App.Client.Admin.Users.Index().OrderByName(u => u.Item.Username))
                 {
-                    var user = App.Client.Admin.Users[i];
                     if (ImGui.Selectable(user.Username, users_selected_index == i))
                     {
                         users_selected_index = i;
@@ -156,7 +157,7 @@ public class ServerAdminWindow : Window
                 ImGui.Indent();
                 if (ImGui.BeginChild("Regions"))
                 {
-                    foreach (var region in App.Client.Admin.Regions)
+                    foreach (var region in App.Client.Admin.Regions.OrderByName(r => r.Name))
                     {
                         var hasRegion = user.Regions.Contains(region.Name);
                         if (ImGui.Checkbox(region.Name, ref hasRegion))
@@ -191,9 +192,8 @@ public class ServerAdminWindow : Window
         {
             if (ImGui.BeginChild("RegionList", Borders | ResizeX))
             {
-                for (var i = 0; i < App.Client.Admin.Regions.Count; i++)
+                foreach (var (i, region) in App.Client.Admin.Regions.Index().OrderByName(r => r.Item.Name))
                 {
-                    var region = App.Client.Admin.Regions[i];
                     if (ImGui.Selectable(region.Name, regions_selected_index == i))
                     {
                         regions_selected_index = i;

@@ -660,7 +660,7 @@ public class TilesWindow : Window
 
     private void UpdateTileSetNames()
     {
-        _tilesSetNames = TileSets.Keys.Prepend("").ToArray();
+        _tilesSetNames = TileSets.Keys.OrderByName().Prepend("").ToArray();
         _tileSetIndexTerrain = Math.Clamp(_tileSetIndexTerrain, 0, _LandTileSets.Value.Count);
         _tileSetIndexObject = Math.Clamp(_tileSetIndexObject, 0, _StaticTileSets.Value.Count);
     }
