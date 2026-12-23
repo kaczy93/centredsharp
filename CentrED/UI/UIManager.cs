@@ -501,6 +501,11 @@ public class UIManager
                     ImGui.Text($"Area: {bt.Area.Width}x{bt.Area.Height}");
                     ImGui.SameLine();
                 }
+                if (mapManager.ActiveTool is LandBrushTool landBrushTool && landBrushTool.ContourStatus.Length > 0)
+                {
+                    landBrushTool.DrawContourStatus();
+                    ImGui.SameLine();
+                }
                 var rightAligned = $"X: {mapManager.TilePosition.X} Y: {mapManager.TilePosition.Y} Zoom: {mapManager.Camera.Zoom:F1} | FPS: {ImGui.GetIO().Framerate:F1}";
                 ImGui.SetCursorPosX(ImGui.GetWindowWidth() - ImGui.CalcTextSize(rightAligned).X - ImGui.GetStyle().WindowPadding.X);
                 ImGui.Text(rightAligned);

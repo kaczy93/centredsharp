@@ -66,7 +66,7 @@ public abstract class BaseTool : Tool
         TopTilesOnly = true;
     }
 
-    public sealed override void OnKeyPressed(Keys key)
+    public override void OnKeyPressed(Keys key)
     {
         if (!Pressed)
         {
@@ -96,7 +96,7 @@ public abstract class BaseTool : Tool
         }
     }
     
-    public sealed override void OnMousePressed(TileObject? o)
+    public override void OnMousePressed(TileObject? o)
     {
         Pressed = true;
         if (AreaMode)
@@ -106,7 +106,7 @@ public abstract class BaseTool : Tool
         App.Client.BeginUndoGroup();
     }
     
-    public sealed override void OnMouseReleased(TileObject? o)
+    public override void OnMouseReleased(TileObject? o)
     {
         if (Pressed)
         {
@@ -137,7 +137,7 @@ public abstract class BaseTool : Tool
     }
 
     
-    public sealed override void OnMouseEnter(TileObject? o)
+    public override void OnMouseEnter(TileObject? o)
     {
         if (AreaMode && Pressed)
         {
@@ -159,7 +159,7 @@ public abstract class BaseTool : Tool
         }
     }
     
-    public sealed override void OnMouseLeave(TileObject? o)
+    public override void OnMouseLeave(TileObject? o)
     {
         if (Pressed)
         {
