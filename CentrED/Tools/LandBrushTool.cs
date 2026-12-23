@@ -7,6 +7,7 @@ using Hexa.NET.ImGui;
 using Microsoft.Xna.Framework.Input;
 using static CentrED.CentrED;
 using static CentrED.LangEntry;
+using Vector4 = System.Numerics.Vector4;
 
 namespace CentrED.Tools;
 
@@ -23,13 +24,30 @@ public class LandBrushTool : BaseTool
 
     internal override void Draw()
     {
+        ImGui.BeginDisabled(_contourMode); // the fill has no chance
         base.Draw();
+        ImGui.EndDisabled();
         if (!App.Client.Running)
         {
             ImGui.Text(App.Lang.Get(NOT_CONNECTED));
             return;
         }
-        _managerWindow.LandBrushCombo(ref App.LandBrush.ActiveName);
+        if (_managerWindow.LandBrushCombo(ref App.LandBrush.ActiveName) && _contourMode)
+        {
+            ClearContourPreview();
+            UpdateContourPreview();
+        }
+        if (ImGui.RadioButton(App.Lang.Get(LAND_BRUSH_MODE_PAINT), !_contourMode))
+            SetContourMode(false);
+        ImGui.SameLine();
+        if (ImGui.RadioButton(App.Lang.Get(LAND_BRUSH_MODE_CONTOUR), _contourMode))
+            SetContourMode(true);
+        ImGui.SetItemTooltip(App.Lang.Get(LAND_BRUSH_MODE_CONTOUR_TOOLTIP));
+        if (_contourMode)
+        {
+            DrawContourOptions();
+            return;
+        }
         ImGui.Checkbox(App.Lang.Get(LAND_BRUSH_FIX_EDGES), ref _fixEdges);
         ImGui.SetItemTooltip(App.Lang.Get(LAND_BRUSH_FIX_EDGES_TOOLTIP));
         if (_fixEdges)
@@ -39,14 +57,19 @@ public class LandBrushTool : BaseTool
         }
         else
         {
-            ImGui.Checkbox(App.Lang.Get(FIXED_Z), ref _fixedZ);
-            if (_fixedZ)
-            {
-                ImGui.SameLine();
-                ImGuiEx.DragInt("##FixedHeightZ", ref _fixedHeightZ, 1, ZRange.MIN, ZRange.MAX);
-            }
-            ImGuiEx.DragInt(App.Lang.Get(ADD_RANDOM_Z), ref _randomZ, 1, 0, 127);
+            DrawZOptions();
         }
+    }
+
+    private void DrawZOptions()
+    {
+        ImGui.Checkbox(App.Lang.Get(FIXED_Z), ref _fixedZ);
+        if (_fixedZ)
+        {
+            ImGui.SameLine();
+            ImGuiEx.DragInt("##FixedHeightZ", ref _fixedHeightZ, 1, ZRange.MIN, ZRange.MAX);
+        }
+        ImGuiEx.DragInt(App.Lang.Get(ADD_RANDOM_Z), ref _randomZ, 1, 0, 127);
     }
 
     private short CalculateNewZ(short height)
@@ -429,19 +452,24 @@ public class LandBrushTool : BaseTool
         return (dir & corner) != Direction.None ? to : from;
     }
 
-    // Majority vote of the four tiles sharing the point, tie-broken toward the active brush.
-    private string? LatticeBrush(int x, int y, Direction corner)
+    // The four tiles sharing the point, each with the corner it has there
+    private static (int X, int Y, Direction Corner)[] CornerShares(int x, int y, Direction corner)
     {
         var (dx, dy) = corner.Offset();
-        Span<(int tx, int ty, Direction c)> shares = stackalloc (int, int, Direction)[4]
-        {
+        return
+        [
             (x, y, corner),
             (x + dx, y, CornerFromOffset(-dx, dy)),
             (x, y + dy, CornerFromOffset(dx, -dy)),
             (x + dx, y + dy, CornerFromOffset(-dx, -dy)),
-        };
+        ];
+    }
+
+    // Majority vote of the four tiles sharing the point, tie-broken toward the active brush.
+    private string? LatticeBrush(int x, int y, Direction corner)
+    {
         var votes = new Dictionary<string, int>();
-        foreach (var (tx, ty, c) in shares)
+        foreach (var (tx, ty, c) in CornerShares(x, y, corner))
         {
             var b = TileCornerBrush(tx, ty, c);
             if (b == null)
@@ -593,6 +621,274 @@ public class LandBrushTool : BaseTool
             }
         }
     }
+
+    #region Contour fill
+
+    // Draw the outline of a closed shape with the mouse (any number of strokes), then press Enter:
+    // the enclosed area is filled with the active brush and its edges get transition tiles.
+
+    private static readonly Vector4 OutlineHue = new(0.45f, 0.4f, 0f, (int)HuesManager.HueMode.RGB);
+
+    private bool _contourMode;
+    private bool _contourEdgeOutside;
+    private readonly ContourShape _contour = new();
+    // Tiles hidden by the preview of the outline. Not looked up by position: a block that is
+    // unloaded and loaded again gets new objects
+    private readonly HashSet<LandObject> _contourPreview = [];
+
+    // Shown in the status bar too, the toolbox may be hidden while drawing
+    public string ContourStatus { get; private set; } = "";
+    public bool ContourStatusError { get; private set; }
+
+    private LandObject? LandAt(int x, int y) =>
+        Client.IsValidX(x) && Client.IsValidY(y) ? MapManager.LandTiles[x, y] : null;
+
+    private void SetContourMode(bool enabled)
+    {
+        if (_contourMode == enabled)
+            return;
+        ClearContour();
+        _contourMode = enabled;
+    }
+
+    private void SetContourStatus(string text, bool error = false)
+    {
+        ContourStatus = text;
+        ContourStatusError = error;
+    }
+
+    internal void DrawContourStatus()
+    {
+        ImGui.TextColored(ContourStatusError ? ImGuiColor.Red : ImGuiColor.Green, ImGuiEx.EscapeFormat(ContourStatus));
+    }
+
+    private void DrawContourOptions()
+    {
+        ImGui.Checkbox(App.Lang.Get(LAND_BRUSH_CONTOUR_EDGE_OUTSIDE), ref _contourEdgeOutside);
+        ImGui.SetItemTooltip(App.Lang.Get(LAND_BRUSH_CONTOUR_EDGE_OUTSIDE_TOOLTIP));
+        DrawZOptions();
+        ImGui.Text(string.Format(App.Lang.Get(LAND_BRUSH_CONTOUR_POINTS_1COUNT), _contour.Count));
+        ImGui.BeginDisabled(_contour.Count == 0);
+        if (ImGui.Button(App.Lang.Get(LAND_BRUSH_CONTOUR_FILL) + " (Enter)"))
+            FillContour();
+        ImGui.SameLine();
+        if (ImGui.Button(App.Lang.Get(LAND_BRUSH_CONTOUR_UNDO_STROKE) + " (Backspace)"))
+            UndoStroke();
+        ImGui.SameLine();
+        if (ImGui.Button(App.Lang.Get(LAND_BRUSH_CONTOUR_CLEAR) + " (Del)"))
+            ClearContour();
+        ImGui.EndDisabled();
+        if (ContourStatus.Length > 0)
+        {
+            ImGui.PushTextWrapPos(0);
+            DrawContourStatus();
+            ImGui.PopTextWrapPos();
+        }
+    }
+
+    public override void OnDeactivated(TileObject? o)
+    {
+        ClearContour();
+        base.OnDeactivated(o);
+    }
+
+    public override void OnKeyPressed(Keys key)
+    {
+        base.OnKeyPressed(key);
+        if (!_contourMode || _contour.Drawing)
+            return;
+        switch (key)
+        {
+            case Keys.Enter: FillContour(); break;
+            case Keys.Back: UndoStroke(); break;
+            case Keys.Delete: ClearContour(); break;
+        }
+    }
+
+    public override void OnMousePressed(TileObject? o)
+    {
+        if (!_contourMode)
+        {
+            base.OnMousePressed(o);
+            return;
+        }
+        if (o == null || !Client.IsValidX(o.Tile.X) || !Client.IsValidY(o.Tile.Y))
+            return;
+        SetContourStatus("");
+        _contour.BeginStroke(o.Tile.X, o.Tile.Y);
+        UpdateContourPreview();
+    }
+
+    public override void OnMouseReleased(TileObject? o)
+    {
+        if (!_contourMode)
+        {
+            base.OnMouseReleased(o);
+            return;
+        }
+        if (!_contour.Drawing)
+            return;
+        _contour.EndStroke();
+        UpdateContourPreview();
+    }
+
+    public override void OnMouseEnter(TileObject? o)
+    {
+        if (!_contourMode)
+        {
+            base.OnMouseEnter(o);
+            return;
+        }
+        if (o != null && _contour.Drawing && Client.IsValidX(o.Tile.X) && Client.IsValidY(o.Tile.Y))
+            _contour.AddPoint(o.Tile.X, o.Tile.Y);
+        // Even without new points: blocks loaded after moving around have no preview yet
+        UpdateContourPreview();
+    }
+
+    public override void OnMouseLeave(TileObject? o)
+    {
+        if (!_contourMode)
+            base.OnMouseLeave(o);
+    }
+
+    private void UpdateContourPreview()
+    {
+        var active = App.LandBrush.Active;
+        if (_contour.Count == 0 || active == null || active.Tiles.Count == 0)
+            return;
+        MapManager.GhostLandTilesHue = OutlineHue;
+        foreach (var (x, y) in _contour.Cells)
+        {
+            if (LandAt(x, y) is { } lo && _contourPreview.Add(lo))
+                SetGhost(lo, active.Tiles[Random.Shared.Next(active.Tiles.Count)]);
+        }
+    }
+
+    private void ClearContourPreview()
+    {
+        foreach (var lo in _contourPreview)
+        {
+            if (MapManager.GhostLandTiles.Remove(lo))
+                lo.Reset();
+        }
+        _contourPreview.Clear();
+        if (_contourMode)
+            MapManager.GhostLandTilesHue = Vector4.Zero;
+    }
+
+    private void ClearContour()
+    {
+        ClearContourPreview();
+        _contour.Clear();
+        SetContourStatus("");
+    }
+
+    private void UndoStroke()
+    {
+        ClearContourPreview();
+        _contour.UndoStroke();
+        SetContourStatus("");
+        UpdateContourPreview();
+    }
+
+    private void FillContour()
+    {
+        if (_contour.Count == 0)
+        {
+            SetContourStatus(App.Lang.Get(LAND_BRUSH_CONTOUR_EMPTY), true);
+            return;
+        }
+        var active = App.LandBrush.Active;
+        if (active == null || active.Tiles.Count == 0)
+        {
+            SetContourStatus(App.Lang.Get(LAND_BRUSH_CONTOUR_NO_TILES), true);
+            return;
+        }
+        var region = _contour.ComputeRegion();
+        if (region.Count == 0)
+        {
+            SetContourStatus(App.Lang.Get(LAND_BRUSH_CONTOUR_NOT_CLOSED), true);
+            return;
+        }
+        if (region.Any(p => LandAt(p.X, p.Y) == null))
+        {
+            SetContourStatus(App.Lang.Get(LAND_BRUSH_CONTOUR_NOT_LOADED), true);
+            return;
+        }
+
+        // From here on read the real map, not the preview
+        ClearContourPreview();
+        var changes = PlanContourFill(region, active);
+
+        Client.BeginUndoGroup();
+        foreach (var (lo, id, z) in changes)
+            lo.LandTile.ReplaceLand(id, z);
+        Client.EndUndoGroup();
+
+        _contour.Clear();
+        SetContourStatus(string.Format(App.Lang.Get(LAND_BRUSH_CONTOUR_FILLED_1COUNT), changes.Count));
+    }
+
+    // Decides which corners belong to the shape, then picks for every tile the art matching its four corners
+    private List<(LandObject lo, uint id, short z)> PlanContourFill(HashSet<(int X, int Y)> region, LandBrush active)
+    {
+        var targets = new HashSet<(int X, int Y)>();
+        foreach (var (x, y) in region)
+            for (var dx = -1; dx <= 1; dx++)
+                for (var dy = -1; dy <= 1; dy++)
+                    targets.Add((x + dx, y + dy));
+
+        var changes = new List<(LandObject lo, uint id, short z)>();
+        var corners = new string?[4];
+        foreach (var (x, y) in targets)
+        {
+            if (LandAt(x, y) is not { } lo || !MapManager.CanDrawLand(lo))
+                continue;
+            var activeCorners = 0;
+            for (var i = 0; i < 4; i++)
+            {
+                var shares = CornerShares(x, y, LatticeCorners[i]);
+                var sharesInside = shares.Count(s => region.Contains((s.X, s.Y)));
+                if (_contourEdgeOutside ? sharesInside > 0 : sharesInside == 4)
+                {
+                    corners[i] = App.LandBrush.ActiveName;
+                    activeCorners++;
+                }
+                else
+                {
+                    // Keep the brush that the untouched neighbours show there
+                    corners[i] = shares.Where(s => !region.Contains((s.X, s.Y)))
+                                       .Select(s => TileCornerBrush(s.X, s.Y, s.Corner))
+                                       .Where(brush => brush != null)
+                                       .GroupBy(brush => brush)
+                                       .MaxBy(votes => votes.Count())?.Key;
+                }
+            }
+            var inside = region.Contains((x, y));
+            if (!inside && activeCorners == 0)
+                continue;
+
+            var id = lo.LandTile.Id;
+            var valid = activeCorners == 4 ? active.Tiles : ValidTiles(corners);
+            if (activeCorners == 4 || !valid.Contains(id))
+            {
+                if (valid.Count == 0)
+                {
+                    // No transition tile for these corners: complete the shape, leave the outside as it is
+                    if (!inside)
+                        continue;
+                    valid = active.Tiles;
+                }
+                id = valid[Random.Shared.Next(valid.Count)];
+            }
+            var z = inside ? CalculateNewZ(lo.Tile.Z) : lo.Tile.Z;
+            if (id != lo.LandTile.Id || z != lo.Tile.Z)
+                changes.Add((lo, id, z));
+        }
+        return changes;
+    }
+
+    #endregion
 
     public override void GrabZ(short z)
     {
