@@ -552,6 +552,9 @@ public class MapManager
         if (App.Client.ServerState != ServerState.Running)
             return;
         
+        HistoryLabels.Update();
+        App.UIManager.GetWindow<HistoryWindow>().UpdateSelection();
+        
         Metrics.Start("UpdateMap");
         var mouseState = Mouse.GetState();
         if (processMouse)
@@ -691,14 +694,14 @@ public class MapManager
                         {
                             if (App.Keymap.IsKeyPressed(Keys.Z))
                             {
-                                Client.Redo();
+                                HistoryLabels.Redo();
                             }
                         }
                         else if (App.Keymap.IsKeyPressed(Keys.Z))
                         {
                             if (!ActiveTool.HandlesUndo)
                             {
-                                Client.Undo();
+                                HistoryLabels.Undo();
                             }
                         }
 
@@ -993,6 +996,7 @@ public class MapManager
 
     private static Vector4 NonWalkableHue = HuesManager.Instance.GetRGBVector(Color.FromArgb(50, 0, 0));
     private static Vector4 WalkableHue = HuesManager.Instance.GetRGBVector(Color.FromArgb(0, 50, 0));
+    private static Vector4 HistoryHue = HuesManager.Instance.GetRGBVector(Color.FromArgb(13, 115, 26));
     public Vector4 GhostLandTilesHue = Vector4.Zero;
     
     private const int PERSON_HEIGHT = 16;
@@ -1242,6 +1246,7 @@ public class MapManager
             BlendState.AlphaBlend
         );
            
+        var history = App.UIManager.GetWindow<HistoryWindow>();
         foreach (var (x,y) in viewRange.Iterate())
         {
             var tile = LandTiles[x, y];
@@ -1252,6 +1257,10 @@ public class MapManager
                 {
                     hueOverride = IsWalkable(tile) ? WalkableHue : NonWalkableHue;
 
+                }
+                else if (technique == "Terrain" && history.IsHighlighted(tile))
+                {
+                    hueOverride = HistoryHue;
                 }
                 DrawLand(tile, hueOverride);
             }
@@ -1321,6 +1330,7 @@ public class MapManager
             _DepthStencilState,
             BlendState.AlphaBlend
         );
+        var history = App.UIManager.GetWindow<HistoryWindow>();
         foreach (var (x,y) in viewRange.Iterate())
         {
             var tiles = StaticsManager.Get(x, y);
@@ -1333,6 +1343,10 @@ public class MapManager
                     if (WalkableSurfaces.Value && GetStaticData(tile.Tile.Id).IsSurface)
                     {
                         hueOverride = IsWalkable(tile) ? WalkableHue : NonWalkableHue;
+                    }
+                    else if (history.IsHighlighted(tile))
+                    {
+                        hueOverride = HistoryHue;
                     }
                     DrawStatic(tile, hueOverride);
                 }
