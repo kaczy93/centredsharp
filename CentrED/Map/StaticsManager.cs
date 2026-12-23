@@ -62,7 +62,7 @@ public class StaticsManager
 
     public ReadOnlyCollection<StaticObject> Get(ushort x, ushort y)
     {
-        if (x > _Width || y > _Height)
+        if (x >= _Width || y >= _Height)
             return EMPTY;
         var list = _tiles[Index(x, y)];
         return list?.AsReadOnly() ?? EMPTY;
@@ -73,7 +73,14 @@ public class StaticsManager
         var list = _tiles[Index(staticTile)];
         if (list == null || list.Count == 0)
             return null;
-        return list.FirstOrDefault(so => so.StaticTile.Equals(staticTile));
+        return Find(list, staticTile);
+    }
+
+    // Identical statics on one position are equal by value, so look for the very same tile first
+    private static StaticObject? Find(List<StaticObject> list, StaticTile staticTile)
+    {
+        return list.Find(so => ReferenceEquals(so.StaticTile, staticTile)) ??
+               list.Find(so => so.StaticTile.Equals(staticTile));
     }
     
     public void Add(StaticTile staticTile)
@@ -105,7 +112,7 @@ public class StaticsManager
         var list = _tiles[Index(staticTile)];
         if (list == null || list.Count == 0)
             return;
-        var found = list.Find(so => so.StaticTile.Equals(staticTile));
+        var found = Find(list, staticTile);
         if (found != null)
         {
             list.Remove(found);
@@ -151,7 +158,7 @@ public class StaticsManager
         var list = _tiles[Index(staticTile)];
         if (list == null || list.Count == 0)
             return;
-        var found = list.Find(so => so.StaticTile.Equals(staticTile));
+        var found = Find(list, staticTile);
         if (found != null)
         {
             list.Remove(found);

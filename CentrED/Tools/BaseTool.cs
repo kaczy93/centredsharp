@@ -63,7 +63,7 @@ public abstract class BaseTool : Tool
         base.OnDeactivated(o);
         Pressed = false;
         AreaMode = false;
-        TopTilesOnly = false;
+        TopTilesOnly = true;
     }
 
     public sealed override void OnKeyPressed(Keys key)
