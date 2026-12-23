@@ -244,6 +244,41 @@
 5241,Foundation [18x16]
 5242,Foundation [18x17]
 5243,Foundation [18x18]
+5244,Foundation [24x24]
+5245,Foundation [31x31]
+5246,Trinsic Keep
+5247,Gothic Rose Castle
+5248,Elsa Castle
+5249,Spires
+5250,Castle Of Oceania
+5251,Feudal Castle
+5252,Robins Nest
+5253,Traditional Keep
+5254,Villa Crowley
+5255,Darkthorn Keep
+5256,Sandalwood Keep
+5257,Casa Moga
+5258,Robins Roost
+5259,Camelot
+5260,Lacrimae In Caelo
+5261,Okinawa Sweet Dream Castle
+5262,The Sandstone Castle
+5263,Grimswind Sisters
+5264,Fortress Of Lestat
+5265,Citadel Of The Far East
+5266,Keep Incarcerated
+5267,Sally Trees Refurbished Keep
+5268,Desert Rose
+5269,The Clovers Keep
+5270,The Sorceres Castle
+5271,The Castle Cascade
+5272,The House Built On The Ruins
+5273,The Sandstone Fortress Of Grand
+5274,The Dragonstone Castle
+5275,The Terrace Gardens
+5276,The Keep Calm And Carry On Keep
+5277,The Ravenloft Keep
+5278,The Queens Retreat Keep
 6000,Bone Throne on Runes Floor
 6001,Cases and Candelabras on Rug
 6002,Wood Throne on Marble Floor

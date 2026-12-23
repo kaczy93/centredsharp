@@ -42,7 +42,7 @@ public class LangManager
                     if(line.StartsWith('#'))
                         continue;
                     
-                    var split = line.Split('=');
+                    var split = line.Split('=', 2); // values may contain '='
                     if (split.Length != 2)
                     {
                         Console.WriteLine($"Invalid line {lineNumber}: '{line}' in language file {langFile}");

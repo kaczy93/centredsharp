@@ -1,6 +1,7 @@
 using CentrED.Map;
 using CentrED.UI;
 using CentrED.UI.Windows;
+using CentrED.Utils;
 using Hexa.NET.ImGui;
 using Microsoft.Xna.Framework.Input;
 using static CentrED.CentrED;
@@ -345,7 +346,7 @@ public class WallTool : Tool
 
     private void UpdateWallSetNames()
     {
-        _wallSetNames = _wallSets.Value.Keys.Prepend("").ToArray();
+        _wallSetNames = _wallSets.Value.Keys.OrderByName().Prepend("").ToArray();
     }
 
     private void LoadWallSet()

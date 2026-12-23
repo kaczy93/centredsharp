@@ -65,9 +65,21 @@ public class LandBrushTool : BaseTool
         return ZRange.Clamp(result);
     }
 
+    // When a static covers the land, the tool gets the static: paint the land beneath it,
+    // otherwise visible statics leave holes in the painted terrain.
+    private LandObject? ToLand(TileObject? o)
+    {
+        if (o is LandObject lo)
+            return lo;
+        if (o is not StaticObject || !Client.IsValidX(o.Tile.X) || !Client.IsValidY(o.Tile.Y))
+            return null;
+        var land = MapManager.LandTiles[o.Tile.X, o.Tile.Y];
+        return land != null && MapManager.CanDrawLand(land) ? land : null;
+    }
+
     protected override void GhostApply(TileObject? o)
     {
-        if (o is not LandObject lo)
+        if (ToLand(o) is not { } lo)
             return;
 
         if (_fixEdges)
@@ -537,7 +549,7 @@ public class LandBrushTool : BaseTool
 
     protected override void GhostClear(TileObject? o)
     {
-        if (o is LandObject lo)
+        if (ToLand(o) is { } lo)
         {
             for (int x = -1; x <= 1; x++)
             {
@@ -561,7 +573,7 @@ public class LandBrushTool : BaseTool
 
     protected override void InternalApply(TileObject? o)
     {
-        if (o is LandObject lo)
+        if (ToLand(o) is { } lo)
         {
             for (int x = -1; x <= 1; x++)
             {
