@@ -1,5 +1,6 @@
 ﻿using System.Numerics;
 using CentrED.IO.Models;
+using CentrED.Utils;
 using Hexa.NET.ImGui;
 using static CentrED.CentrED;
 using static CentrED.IO.Models.Direction;
@@ -117,7 +118,7 @@ public class LandBrushManagerWindow : Window
     private bool LandBrushCombo<T>(string id, IReadOnlyDictionary<string, T> dictionary, ref string selectedName, ImGuiComboFlags flags = ImGuiComboFlags.HeightLarge)
     {
         var result = false;
-        var names = dictionary.Keys.ToArray();
+        var names = dictionary.Keys.OrderByName().ToArray();
         DrawPreview(selectedName);
         ImGui.SameLine();
         ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X);

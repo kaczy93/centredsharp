@@ -1,5 +1,6 @@
 ﻿using System.Numerics;
 using CentrED.Client;
+using CentrED.Utils;
 using Hexa.NET.ImGui;
 using static CentrED.CentrED;
 using static CentrED.LangEntry;
@@ -46,7 +47,7 @@ public class ChatWindow : Window
         {
             ImGui.Text(App.Lang.Get(USERS));
             ImGui.Separator();
-            foreach (var client in users)
+            foreach (var client in users.OrderByName())
             {
                 ImGui.Selectable(client);
                 if (client == App.Client.Username)
