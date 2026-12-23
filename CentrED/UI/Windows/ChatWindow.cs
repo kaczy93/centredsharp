@@ -107,9 +107,12 @@ public class ChatWindow : Window
 
             ImGui.SetCursorPosY(inputPosY);
             ImGui.PushItemWidth(ImGui.GetContentRegionAvail().X - sendButtonSize.X - ImGui.GetStyle().ItemSpacing.X);
-            ImGui.InputText("##ChatInput", ref _chatInput, 256);
+            // Enter sends only while typing here, not when it's pressed in another window
+            var enterPressed = ImGui.InputText("##ChatInput", ref _chatInput, 256, ImGuiInputTextFlags.EnterReturnsTrue);
+            if (enterPressed)
+                ImGui.SetKeyboardFocusHere(-1);
             ImGui.SameLine();
-            if (ImGui.Button(App.Lang.Get(SEND), sendButtonSize) || ImGui.IsKeyPressed(ImGuiKey.Enter))
+            if ((ImGui.Button(App.Lang.Get(SEND), sendButtonSize) || enterPressed) && !string.IsNullOrWhiteSpace(_chatInput))
             {
                 App.Client.Send(new ChatMessagePacket(_chatInput));
                 _chatInput = "";
