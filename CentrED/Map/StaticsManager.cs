@@ -62,7 +62,7 @@ public class StaticsManager
 
     public ReadOnlyCollection<StaticObject> Get(ushort x, ushort y)
     {
-        if (x > _Width || y > _Height)
+        if (x >= _Width || y >= _Height)
             return EMPTY;
         var list = _tiles[Index(x, y)];
         return list?.AsReadOnly() ?? EMPTY;
