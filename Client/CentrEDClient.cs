@@ -67,7 +67,9 @@ public sealed class CentrEDClient : ILogging
         X = 0;
         Y = 0;
         UndoStack.Clear();
+        RedoStack.Clear();
         UndoGroup = null;
+        _sentLand.Clear();
         RequestedBlocksQueue.Clear();
         RequestedBlocks.Clear();
         Users.Clear();
@@ -327,6 +329,12 @@ public sealed class CentrEDClient : ILogging
     
     public void Send(Packet p)
     {
+        if (p is DrawMapPacket dmp)
+        {
+            if (!_sentLand.TryGetValue((dmp.X, dmp.Y), out var sent))
+                _sentLand[(dmp.X, dmp.Y)] = sent = [];
+            sent.Add((dmp, DateTime.UtcNow));
+        }
         NetState.Send(p);
         NetState.LastAction = DateTime.UtcNow;
     }
@@ -400,25 +408,13 @@ public sealed class CentrEDClient : ILogging
 
     public void Undo(int count)
     {
-        // Land changes are applied only when the server sends them back, so until then
-        // the state to redo is the one we have just sent, not the one in the landscape
-        var sentLand = new Dictionary<(ushort, ushort), DrawMapPacket>();
         for (; count > 0 && UndoStack.Count > 0; count--)
         {
             var undoList = UndoStack.Pop();
             var redoList = new List<Packet>(undoList.Length);
             foreach (var packet in undoList.Reverse())
             {
-                if (packet is DrawMapPacket dmp)
-                {
-                    var hasSent = sentLand.TryGetValue((dmp.X, dmp.Y), out var sent);
-                    redoList.Add(hasSent ? sent! : GetUndoPacket(packet)!);
-                    sentLand[(dmp.X, dmp.Y)] = dmp;
-                }
-                else
-                {
-                    redoList.Add(GetUndoPacket(packet)!); //If we can UnDo, we can always ReDo
-                }
+                redoList.Add(GetUndoPacket(packet)!); //If we can UnDo, we can always ReDo
                 Send(packet);
             }
             RedoStack.Push(redoList.ToArray());
@@ -446,13 +442,39 @@ public sealed class CentrEDClient : ILogging
         RedoStack.Clear();
     }
 
+    // Land changes sent and not yet sent back by the server, oldest first: until then the landscape has the old land
+    private readonly Dictionary<(ushort X, ushort Y), List<(DrawMapPacket Packet, DateTime Time)>> _sentLand = new();
+    // The server does not answer a change it refuses (e.g. outside the user's regions)
+    private static readonly TimeSpan SENT_LAND_TIMEOUT = TimeSpan.FromSeconds(30);
+
+    private DrawMapPacket? LastSentLand(ushort x, ushort y)
+    {
+        if (!_sentLand.TryGetValue((x, y), out var sent))
+            return null;
+        if (DateTime.UtcNow - sent[^1].Time < SENT_LAND_TIMEOUT)
+            return sent[^1].Packet;
+        _sentLand.Remove((x, y));
+        return null;
+    }
+
+    internal void OnLandReceived(ushort x, ushort y, short z, uint tileId)
+    {
+        if (!_sentLand.TryGetValue((x, y), out var sent))
+            return;
+        // Not found: someone else's change
+        var index = sent.FindIndex(s => ZRange.Clamp(s.Packet.Z) == z && s.Packet.TileId == tileId);
+        sent.RemoveRange(0, index + 1);
+        if (sent.Count == 0)
+            _sentLand.Remove((x, y));
+    }
+
     public Packet? GetUndoPacket(Packet packet)
     {
         Packet? undoPacket = null;
         if (packet is DrawMapPacket drawMapPacket)
         {
-            var landTile = GetLandTile(drawMapPacket.X, drawMapPacket.Y);
-            undoPacket = new DrawMapPacket(landTile);
+            undoPacket = LastSentLand(drawMapPacket.X, drawMapPacket.Y) ??
+                         new DrawMapPacket(GetLandTile(drawMapPacket.X, drawMapPacket.Y));
         }
         else if (packet is InsertStaticPacket isp)
         {
