@@ -405,11 +405,11 @@ public class UIManager
             {
                 if (ImGui.MenuItem(App.Lang.Get(UNDO), "Ctrl+Z", false, App.Client.CanUndo))
                 {
-                    App.Client.Undo();
+                    HistoryLabels.Undo();
                 }
                 if (ImGui.MenuItem(App.Lang.Get(REDO), "Ctrl+Shift+Z", false, App.Client.CanRedo))
                 {
-                    App.Client.Redo();
+                    HistoryLabels.Redo();
                 }
                 ImGui.EndMenu();
             }
