@@ -120,14 +120,16 @@ public sealed class CentrEDClient : ILogging
         if (Running)
         {
             Send(new QuitPacket());
-            while (NetState.FlushPending)
+            while (NetState.FlushPending && NetState.Flush())
             {
-                NetState.Flush();
             }
             while (NetState.Receive())
             {
                 //Wait for QuitAckPacket
             }
+            // the server went away without answering
+            if (Running)
+                Shutdown();
         }
         else
         {
@@ -137,13 +139,14 @@ public sealed class CentrEDClient : ILogging
     
     public void Shutdown()
     {
-        NetState?.Disconnect();
         Landscape = null;
         State = ClientState.Disconnected;
         if (NetState != null)
         {
-            while (NetState.FlushPending)
-                NetState.Flush();
+            // stops at the first error: what is left can no longer be sent
+            while (NetState.FlushPending && NetState.Flush())
+            {
+            }
             NetState.Dispose();
         }
         Disconnected?.Invoke();
@@ -173,6 +176,9 @@ public sealed class CentrEDClient : ILogging
 
             if (!NetState.Receive())
             {
+                // closed by the server: everybody must know that the map is gone, as after Disconnect
+                if (Running)
+                    Shutdown();
                 State = ClientState.Error;
             }
         }
