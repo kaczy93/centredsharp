@@ -37,10 +37,14 @@ public class MultiNamesReader
                 continue;
             }
 
-            var id = UIntParser.Apply(split[0]);
-            var name = split[1];
-            
-            names.Add(id, name);
+            try
+            {
+                names[UIntParser.Apply(split[0])] = split[1];
+            }
+            catch (Exception e) when (e is FormatException or OverflowException or ArgumentException)
+            {
+                Console.WriteLine($"Invalid multi.mul.txt id line {lineIdx}: {line}");
+            }
         } while (true);
         
         return names;

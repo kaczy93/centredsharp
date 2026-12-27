@@ -35,7 +35,24 @@ public class BlueprintTreeEntry
             if (Loaded)
                 return;
             Console.WriteLine($"Loading {Path}");
+            Loaded = true;
+            try
+            {
+                Read();
+            }
+            catch (Exception e)
+            {
+                // a damaged file must not stop the others; what was read of it is not to be trusted
+                Console.WriteLine($"Unable to load {Path}: {e.Message}");
+                _Tiles = [];
+                Children.Clear();
+            }
+            if (_Tiles.Count == 0 && Children.Count == 0)
+                Name += "(INVALID)"; //Empty, damaged or didn't match any reader
+        }
 
+        private void Read()
+        {
             if (CsvReader.Read(Path, out var csvTiles))
             {
                 Tiles = csvTiles;
@@ -75,15 +92,13 @@ public class BlueprintTreeEntry
                     Children.Add(entry);
                 }
             }
-            else
-            {
-                Name += "(INVALID)"; //Didn't match any reader
-            }
-            Loaded = true;
         }
         
         private List<BlueprintTile> Center(List<BlueprintTile> input)
         {
+            if (input.Count == 0)
+                return input;
+
             var minX = Math.Min((short)0, input.Min(t => t.X));
             var minY = Math.Min((short)0, input.Min(t => t.Y));
             var maxX = Math.Max((short)0, input.Max(t => t.X));
