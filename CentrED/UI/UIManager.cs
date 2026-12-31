@@ -54,6 +54,7 @@ public class UIManager
     public ConfigValue<string> FontName = App.Config.Init("ui.font_name", "ProggyClean.ttf");
     public ConfigValue<int> FontSizeConf = App.Config.Init("ui.font_size", 13);
     public ConfigValue<NumberDisplayFormat> NumberFormat = App.Config.Init("ui.number_display_format", NumberDisplayFormat.HEX);
+    public ConfigValue<string> ThemeConf = App.Config.Init("ui.theme", Themes.DARK);
     public event Action? FontChanged;
 
     public void OnFontChanged()
@@ -86,6 +87,16 @@ public class UIManager
         }
     }
 
+    public string Theme
+    {
+        get => ThemeConf.Value;
+        set
+        {
+            ThemeConf.Value = value;
+            Themes.Apply(value);
+        }
+    }
+
     public unsafe UIManager(GraphicsDevice gd, GameWindow window)
     {
         _graphicsDevice = gd;
@@ -93,6 +104,7 @@ public class UIManager
         var context = ImGui.CreateContext();
         ImGui.SetCurrentContext(context);
         ImGuiImplSDL3.SetCurrentContext(context);
+        Themes.Apply(Theme);
         var io = ImGui.GetIO();
 
         var glContext = SDL_GL_GetCurrentContext();
@@ -476,7 +488,7 @@ public class UIManager
         if (ImGuiEx.BeginStatusBar())
         {
             var connectWindow = App.UIManager.GetWindow<ConnectWindow>();
-            ImGui.TextColored(connectWindow.InfoColor, ImGuiEx.EscapeFormat(connectWindow.Info));
+            ImGui.TextColored(Themes.Readable(connectWindow.InfoColor), ImGuiEx.EscapeFormat(connectWindow.Info));
             if(App.Client.Running)
             {
                 ImGui.SameLine();

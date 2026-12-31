@@ -428,7 +428,7 @@ public class LandBrushManagerWindow : Window
                 _importSuccess = App.LandBrush.ImportTilesBrush(_tilesBrushPath, out _importStatusText);
                 App.LandBrush.ActiveName = _brushes.Keys.FirstOrDefault("");
             }
-            ImGui.TextColored(_importSuccess ? ImGuiColor.Green : ImGuiColor.Red, ImGuiEx.EscapeFormat(_importStatusText));
+            ImGui.TextColored(Themes.Readable(_importSuccess ? ImGuiColor.Green : ImGuiColor.Red), ImGuiEx.EscapeFormat(_importStatusText));
         }
     }
     

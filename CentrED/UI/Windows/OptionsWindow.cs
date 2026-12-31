@@ -54,6 +54,12 @@ public class OptionsWindow : Window
                 {
                     App.Lang.LangIndex = langIndex;
                 }
+                var themeLabels = Themes.Names.Select(ThemeLabel).ToArray();
+                var themeIndex = Array.IndexOf(Themes.Names, Themes.Current);
+                if (ImGui.Combo(App.Lang.Get(OPTION_THEME), ref themeIndex, themeLabels, themeLabels.Length))
+                {
+                    uiManager.Theme = Themes.Names[themeIndex];
+                }
                 var numberFormatKeys = new [] { OPTION_NUMBER_FORMAT_HEX, OPTION_NUMBER_FORMAT_DEC, OPTION_NUMBER_FORMAT_HEX_DEC, OPTION_NUMBER_FORMAT_DEC_HEX };
                 var numberFormatLabels = numberFormatKeys.Select(App.Lang.Get).ToArray();
                 var numberFormatIndex = (int)App.UIManager.NumberFormat.Value;
@@ -92,6 +98,14 @@ public class OptionsWindow : Window
             ImGui.EndTabBar();
         }
     }
+
+    private static string ThemeLabel(string name) => name switch
+    {
+        Themes.DARK => App.Lang.Get(OPTION_THEME_DARK),
+        Themes.LIGHT => App.Lang.Get(OPTION_THEME_LIGHT),
+        Themes.CLASSIC => App.Lang.Get(OPTION_THEME_CLASSIC),
+        _ => name
+    };
 
     private KeyAction? assigningAction;
     private bool assigningPrimary;

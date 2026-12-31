@@ -184,16 +184,16 @@ public class WallTool : Tool
             {
                 if (_eraseMode)
                 {
-                    ImGui.TextColored(new Vector4(1, 0.5f, 0.5f, 1), App.Lang.Get(ERASING));
+                    ImGui.TextColored(Themes.Readable(new Vector4(1, 0.5f, 0.5f, 1)), App.Lang.Get(ERASING));
                 }
                 else
                 {
-                    ImGui.TextColored(new Vector4(0, 0.8f, 1, 1), App.Lang.Get(PAINTING));
+                    ImGui.TextColored(Themes.Readable(new Vector4(0, 0.8f, 1, 1)), App.Lang.Get(PAINTING));
                 }
             }
             else if (_state == State.POLYGON_PENDING)
             {
-                ImGui.TextColored(new Vector4(1, 0.8f, 0, 1), string.Format(App.Lang.Get(AREA_TILES_CTRL_DELETE), _selectedArea.Count));
+                ImGui.TextColored(Themes.Readable(new Vector4(1, 0.8f, 0, 1)), string.Format(App.Lang.Get(AREA_TILES_CTRL_DELETE), _selectedArea.Count));
                 if (ImGui.Button(App.Lang.Get(CONFIRM)))
                 {
                     ApplyPolygonWalls();
@@ -206,7 +206,7 @@ public class WallTool : Tool
             }
             else
             {
-                ImGui.TextColored(new Vector4(0.7f, 0.7f, 0.7f, 1), App.Lang.Get(PAINT_AREA_HINT));
+                ImGui.TextColored(Themes.Readable(new Vector4(0.7f, 0.7f, 0.7f, 1)), App.Lang.Get(PAINT_AREA_HINT));
             }
             ImGui.PopTextWrapPos();
         }
@@ -231,20 +231,20 @@ public class WallTool : Tool
         {
             if (_state == State.DRAWING)
             {
-                ImGui.TextColored(new Vector4(0, 0.8f, 1, 1), App.Lang.Get(DRAWING));
+                ImGui.TextColored(Themes.Readable(new Vector4(0, 0.8f, 1, 1)), App.Lang.Get(DRAWING));
             }
             else if (hasTiles)
             {
-                ImGui.TextColored(new Vector4(0, 1, 0, 1), App.Lang.Get(READY_DRAG_ON_MAP));
+                ImGui.TextColored(Themes.Readable(new Vector4(0, 1, 0, 1)), App.Lang.Get(READY_DRAG_ON_MAP));
             }
             else
             {
-                ImGui.TextColored(new Vector4(1, 1, 0, 1), App.Lang.Get(ADD_TILES_TO_BEGIN));
+                ImGui.TextColored(Themes.Readable(new Vector4(1, 1, 0, 1)), App.Lang.Get(ADD_TILES_TO_BEGIN));
             }
         }
         else if (!hasTiles)
         {
-            ImGui.TextColored(new Vector4(1, 1, 0, 1), App.Lang.Get(ADD_TILES_TO_BEGIN));
+            ImGui.TextColored(Themes.Readable(new Vector4(1, 1, 0, 1)), App.Lang.Get(ADD_TILES_TO_BEGIN));
         }
 
         ImGui.PopTextWrapPos();
@@ -476,7 +476,7 @@ public class WallTool : Tool
 
         if (totalChance > 100)
         {
-            ImGui.TextColored(new Vector4(1, 0, 0, 1), ImGuiEx.EscapeFormat(App.Lang.Get(OVER_100_PERCENT)));
+            ImGui.TextColored(Themes.Readable(new Vector4(1, 0, 0, 1)), ImGuiEx.EscapeFormat(App.Lang.Get(OVER_100_PERCENT)));
         }
 
         int? removeIndex = null;
@@ -626,7 +626,7 @@ public class WallTool : Tool
         var left = pos + new Vector2(0, size.Y / 2);
         var bottom = pos + new Vector2(size.X / 2, size.Y);
         var right = pos + new Vector2(size.X, size.Y / 2);
-        var highlight = ImGui.GetColorU32(new Vector4(1, 0.8f, 0, 1));
+        var highlight = ImGui.GetColorU32(Themes.Readable(new Vector4(1, 0.8f, 0, 1)));
 
         drawList.AddQuad(top, left, bottom, right, ImGui.GetColorU32(ImGuiCol.Text, 0.4f));
         switch (dir)

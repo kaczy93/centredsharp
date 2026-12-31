@@ -60,7 +60,7 @@ public class WorkspaceMenu
         ImGui.SameLine(0, 0);
         ImGui.TextUnformatted(":");
         ImGui.SameLine(0, 6f);
-        ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(0.0f, 1.0f, 0.0f, 1.0f));
+        ImGui.PushStyleColor(ImGuiCol.Text, Themes.Readable(new Vector4(0.0f, 1.0f, 0.0f, 1.0f)));
         ImGui.TextUnformatted(Workspaces.ActiveName.Value);
         ImGui.PopStyleColor();
 
@@ -149,7 +149,7 @@ public class WorkspaceMenu
             var existed = Workspaces.Exists(name);
             if (existed)
             {
-                ImGui.TextColored(ImGuiColor.Red, App.Lang.Get(WORKSPACE_EXISTS));
+                ImGui.TextColored(Themes.Readable(ImGuiColor.Red), App.Lang.Get(WORKSPACE_EXISTS));
             }
 
             ImGui.BeginDisabled(string.IsNullOrWhiteSpace(name) || existed);
@@ -249,6 +249,7 @@ public class WorkspaceMenu
             var bg = t.Success ? new Vector4(0.12f, 0.35f, 0.16f, 0.92f) : new Vector4(0.42f, 0.12f, 0.12f, 0.92f);
             ImGui.PushStyleColor(ImGuiCol.WindowBg, bg);
             ImGui.PushStyleColor(ImGuiCol.Border, new Vector4(1, 1, 1, 0.15f));
+            ImGui.PushStyleColor(ImGuiCol.Text, new Vector4(1, 1, 1, 1));
 
             var textSize = ImGui.CalcTextSize(t.Text);
             var width = textSize.X + 16;
@@ -269,7 +270,7 @@ public class WorkspaceMenu
 
             yOffset += textSize.Y + 10;
 
-            ImGui.PopStyleColor(2);
+            ImGui.PopStyleColor(3);
             ImGui.PopStyleVar(3);
         }
     }

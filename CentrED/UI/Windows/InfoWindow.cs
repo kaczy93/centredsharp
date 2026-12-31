@@ -129,7 +129,7 @@ public class InfoWindow() : Window(true)
 
             if (!App.UIManager.DrawImage(spriteInfo.Texture, spriteInfo.UV))
             {
-                ImGui.TextColored(ImGuiColor.Red, App.Lang.Get(TEXTURE_NOT_FOUND));
+                ImGui.TextColored(Themes.Readable(ImGuiColor.Red), App.Lang.Get(TEXTURE_NOT_FOUND));
             }
             var tileData = App.MapManager.GetLandData(landTile.Id);
             ImGui.TextUnformatted(tileData.Name ?? "");
@@ -155,7 +155,7 @@ public class InfoWindow() : Window(true)
             }
             else
             {
-                ImGui.TextColored(ImGuiColor.Red, App.Lang.Get(TEXTURE_NOT_FOUND));
+                ImGui.TextColored(Themes.Readable(ImGuiColor.Red), App.Lang.Get(TEXTURE_NOT_FOUND));
             }
             var tileData = App.MapManager.GetStaticData(staticTile.Id);
             ImGui.TextUnformatted(tileData.Name ?? "");

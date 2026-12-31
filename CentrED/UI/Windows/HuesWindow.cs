@@ -278,7 +278,7 @@ public class HuesWindow : Window
         ImGui.TableNextRow();
         ImGui.TableSetColumnIndex(1);
         if (realIndex < 0)
-            ImGui.TextColored(ImGuiColor.Red, "No Hue");
+            ImGui.TextColored(Themes.Readable(ImGuiColor.Red), "No Hue");
         else
         {
             App.UIManager.DrawImage

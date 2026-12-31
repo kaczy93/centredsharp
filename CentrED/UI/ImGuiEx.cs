@@ -47,7 +47,7 @@ public static class ImGuiEx
         ImGui.GetWindowDrawList().AddRectFilled
             (wpos + padding, 
              wpos + new Vector2(size.X / 2, size.Y) - padding, 
-             ImGui.GetColorU32(new Vector4(.8f, .8f, 1, 0.5f)), 
+             ImGui.GetColorU32(Themes.Readable(new Vector4(.8f, .8f, 1, 0.5f))), 
              rounding ? ImGui.GetStyle().FrameRounding : 0);
         ImGui.SameLine();
         ImGui.Text(rightLabel);
