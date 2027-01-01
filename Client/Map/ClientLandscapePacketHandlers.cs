@@ -53,6 +53,7 @@ public partial class ClientLandscape
         // AssertLandTileId(newId); //Bring me back once we have TileDataProvider in client :)
         ns.Parent.OnLandReplaced(tile, newId, newZ);
         InternalSetLandId(tile, newId);
+        ns.Parent.OnLandReceived(x, y, newZ, newId);
     }
 
     private void OnInsertStaticPacket(SpanReader reader, NetState<CentrEDClient> ns)
