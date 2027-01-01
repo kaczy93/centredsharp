@@ -179,6 +179,11 @@ public class DrawTool : BaseTool
             var ghosts = new List<StaticObject>();
             foreach (var t in tiles)
             {
+                // the server closes the connection on objects outside the map or with an unknown id
+                if (!Client.IsValidX(o.Tile.X + t.X) || !Client.IsValidY(o.Tile.Y + t.Y) ||
+                    t.Id >= MapManager.UoFileManager.TileData.StaticData.Length)
+                    continue;
+
                 short newZ = ZRange.Clamp(CalculateNewZ(o) + t.Z);
                 if (_snapToTerrain && _drawMode == (int)DrawMode.ON_TOP)
                 {
@@ -197,7 +202,8 @@ public class DrawTool : BaseTool
                 );
                 ghosts.Add(new StaticObject(newTile));
             }
-            MapManager.StaticsManager.AddGhosts(o, ghosts);
+            if (ghosts.Count > 0)
+                MapManager.StaticsManager.AddGhosts(o, ghosts);
         }
         else if (_tilesWindow.ObjectMode)
         {
