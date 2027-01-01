@@ -65,6 +65,8 @@ public class WallTool : Tool
     {
         _tilesWindow = UIManager.GetWindow<TilesWindow>();
         App.Profile.Changed += OnProfileChanged;
+        // what is being drawn belongs to the map that is gone
+        App.Client.Disconnected += ClearDrawing;
         OnProfileChanged();
     }
 
@@ -81,11 +83,16 @@ public class WallTool : Tool
 
     public override void OnDeactivated(TileObject? o)
     {
+        ClearDrawing();
+        MapManager.UseVirtualLayer = false;
+        _eraseMode = false;
+    }
+
+    private void ClearDrawing()
+    {
         ClearGhosts();
         ClearAreaGhosts();
-        MapManager.UseVirtualLayer = false;
         _state = State.READY;
-        _eraseMode = false;
         _startTile = null;
         _endTile = null;
         _selectedArea.Clear();
